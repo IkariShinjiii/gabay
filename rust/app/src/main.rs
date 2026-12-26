@@ -807,6 +807,11 @@ fn start() {
     };
     set(&g.windows).main = Some(n.clone());
     std::thread::spawn(launcher::apps::ensure_index); // so the first search is instant
+    std::thread::spawn(|| loop {
+        std::thread::sleep(Duration::from_secs(5));
+        let all = set(&gabay().windows).all();
+        all.iter().for_each(|n| n.rest());
+    });
     if preview().is_some() {
         let wait = std::env::var("GABAY_PREVIEW_WAIT").ok().and_then(|w| w.parse().ok()).unwrap_or(2500);
         std::thread::sleep(Duration::from_millis(wait));

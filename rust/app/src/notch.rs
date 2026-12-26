@@ -3,7 +3,7 @@
 use crate::{app, log, screens, screens::Screen, set, MAIN};
 use serde_json::{json, Value};
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::SeqCst};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::{Emitter, EventTarget, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
@@ -15,6 +15,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 use windows_core::Interface;
 
 pub const NOTCH: (i32, i32) = (560, 700); // the tallest panel (with the dock) plus room for the shadow
+const REST_AFTER: u32 = 6; // rest() checks, 5 seconds apart
 const DOCK: (i32, i32) = (560, 300); // room below for the open dock and its window previews
 
 pub struct Notch {
@@ -25,6 +26,8 @@ pub struct Notch {
     pub open: AtomicBool,
     /// Full screen on its display, as last told to the page.
     pub fs: AtomicBool,
+    /// How many rest() checks in a row found it closed.
+    closed_for: AtomicU32,
 }
 
 impl Notch {
@@ -37,6 +40,9 @@ impl Notch {
     /// true: the notch takes the mouse. false: clicks go to whatever is underneath.
     pub fn interactive(&self, on: bool) {
         self.open.store(on, SeqCst);
+        if on && self.closed_for.swap(0, SeqCst) >= REST_AFTER {
+            self.memory(COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL);
+        }
         unsafe {
             let ex = GetWindowLongPtrW(self.hwnd(), GWL_EXSTYLE);
             let bits = (WS_EX_LAYERED | WS_EX_TRANSPARENT).0 as isize;
@@ -51,6 +57,21 @@ impl Notch {
                 }
             }
         }
+    }
+    /// Called every 5 seconds: a notch that has stayed closed for 30 gives back the memory its page doesn't need.
+    pub fn rest(&self) {
+        if self.open.load(SeqCst) {
+            self.closed_for.store(0, SeqCst);
+        } else if self.closed_for.fetch_add(1, SeqCst) + 1 == REST_AFTER {
+            self.memory(COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW);
+        }
+    }
+    fn memory(&self, level: COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL) {
+        let _ = self.win.with_webview(move |w| unsafe {
+            if let Ok(core) = w.controller().CoreWebView2().and_then(|c| c.cast::<ICoreWebView2_19>()) {
+                let _ = core.SetMemoryUsageTargetLevel(level); // an older WebView2 can't: nothing changes
+            }
+        });
     }
     pub fn visible(&self) -> bool {
         unsafe { IsWindowVisible(self.hwnd()) }.as_bool()
@@ -103,8 +124,9 @@ fn below(h: HWND) -> Option<HWND> {
 pub fn create(label: &str, hash: &str, at: &Screen, size: (i32, i32), show: bool) -> Option<Arc<Notch>> {
     // Occlusion tracking polls every window on the desktop, and a spare renderer is a whole idle process. Drawing in
     // software saves about 90 MB for a page this small; GABAY_GPU=1 turns the graphics card back on, to compare.
+    // The notches of all screens share one page process (about 25 MB saved for each extra screen).
     let mut args = String::from(
-        "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion,SpareRendererForSitePerProcess --autoplay-policy=no-user-gesture-required",
+        "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion,SpareRendererForSitePerProcess --autoplay-policy=no-user-gesture-required --renderer-process-limit=1",
     );
     if std::env::var("GABAY_GPU").as_deref() != Ok("1") {
         args.push_str(" --disable-gpu");
@@ -151,7 +173,7 @@ pub fn create(label: &str, hash: &str, at: &Screen, size: (i32, i32), show: bool
             log("window", &format!("page settings: {}", e.message()));
         }
     });
-    let n = Arc::new(Notch { win, hwnd: hwnd.0 as isize, size, open: AtomicBool::new(false), fs: AtomicBool::new(false) });
+    let n = Arc::new(Notch { win, hwnd: hwnd.0 as isize, size, open: AtomicBool::new(false), fs: AtomicBool::new(false), closed_for: AtomicU32::new(0) });
     n.interactive(false);
     n.place(at);
     Some(n)
