@@ -731,29 +731,41 @@ fn shut_down() {
     });
 }
 
+/// This process, its helper and its browser processes, from (id, parent id, program). By name too: an app opened from
+/// Gabay is its child as well, and Windows reuses ids, so an older program can look like one.
+fn own_processes(me: u32, all: &[(u32, u32, String)]) -> Vec<u32> {
+    let mut ours = vec![me];
+    let mut i = 0;
+    while i < ours.len() {
+        let of = ours[i];
+        for (id, parent, name) in all {
+            let kind = ["msedgewebview2.exe", "gabay-native.exe"].iter().any(|n| name.eq_ignore_ascii_case(n));
+            if *parent == of && kind && !ours.contains(id) {
+                ours.push(*id);
+            }
+        }
+        i += 1;
+    }
+    ours
+}
+
 /// Gabay is never what a game should wait for: it and its browser processes run below normal priority.
 fn lower_priority() {
     use windows::Win32::Foundation::CloseHandle;
     use windows::Win32::System::Diagnostics::ToolHelp::*;
     use windows::Win32::System::Threading::*;
-    let mut parents: Vec<(u32, u32)> = vec![];
+    let mut all: Vec<(u32, u32, String)> = vec![];
     unsafe {
         let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return };
         let mut e = PROCESSENTRY32W { dwSize: size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
         let mut more = Process32FirstW(snap, &mut e).is_ok();
         while more {
-            parents.push((e.th32ProcessID, e.th32ParentProcessID));
+            let end = e.szExeFile.iter().position(|c| *c == 0).unwrap_or(e.szExeFile.len());
+            all.push((e.th32ProcessID, e.th32ParentProcessID, String::from_utf16_lossy(&e.szExeFile[..end])));
             more = Process32NextW(snap, &mut e).is_ok();
         }
         let _ = CloseHandle(snap);
-        let mut ours = vec![std::process::id()];
-        let mut i = 0;
-        while i < ours.len() {
-            let of = ours[i];
-            ours.extend(parents.iter().filter(|(p, parent)| *parent == of && *p != of).map(|(p, _)| *p));
-            i += 1;
-        }
-        for pid in ours {
+        for pid in own_processes(std::process::id(), &all) {
             if let Ok(p) = OpenProcess(PROCESS_SET_INFORMATION, false, pid) {
                 let _ = SetPriorityClass(p, BELOW_NORMAL_PRIORITY_CLASS);
                 let _ = CloseHandle(p);
@@ -929,6 +941,13 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_gabays_own_processes_are_its_own() {
+        let p = |id, parent, name: &str| (id, parent, name.to_owned());
+        let all = [p(1, 0, "Gabay.exe"), p(2, 1, "gabay-native.exe"), p(3, 1, "msedgewebview2.exe"), p(4, 3, "msedgewebview2.exe"), p(5, 1, "notepad.exe"), p(6, 4, "other.exe"), p(7, 6, "msedgewebview2.exe")];
+        assert_eq!(own_processes(1, &all), [1, 2, 3, 4]);
+    }
     #[test]
     fn full_screen_lines() {
         assert_eq!(parse_fs("0"), (None, false));
