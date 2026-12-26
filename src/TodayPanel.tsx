@@ -23,6 +23,10 @@ interface Props {
   onHold: (held: boolean) => void
 }
 
+/** Today's endless, slow animations. Left alone they redraw 60 times a second, about a third of a processor core. */
+const SLOW_LOOPS = new Set(['sky-glow', 'sky-twinkle', 'orb-pulse', 'now-breathe'])
+const LOOP_MS = 100
+
 type Cal = { connected: boolean; events: CalEvent[]; error: boolean }
 
 /** Mounted only while the Today tab is visible, so its 1 s clock stops when the panel closes. */
@@ -50,6 +54,18 @@ export default function TodayPanel({ timer: realTimer, timers, weather: realWeat
     const id = window.setInterval(() => setNow(new Date()), 1000)
     return () => window.clearInterval(id)
   }, [fixedNow])
+
+  // The same animations, moved on by hand ten times a second. Looked up each time: rows and stars come and go.
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      for (const a of document.getAnimations()) {
+        if (!(a instanceof CSSAnimation) || !SLOW_LOOPS.has(a.animationName)) continue
+        if (a.playState !== 'paused') a.pause()
+        a.currentTime = Number(a.currentTime ?? 0) + LOOP_MS
+      }
+    }, LOOP_MS)
+    return () => window.clearInterval(id)
+  }, [])
 
   useEffect(() => {
     if (devTodoList) return

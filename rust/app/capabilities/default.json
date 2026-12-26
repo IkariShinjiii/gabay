@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "Gabay's own pages may only listen for events; everything else goes through overlay_call, which checks the caller.",
+  "windows": ["notch", "dock-*"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+}

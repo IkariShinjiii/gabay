@@ -1,0 +1,21 @@
+[package]
+name = "native"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# the name the app looks for next to itself
+[[bin]]
+name = "gabay-native"
+path = "src/main.rs"
+
+[dependencies]
+common.workspace = true
+audio.workspace = true
+media.workspace = true
+winlist.workspace = true
+band.workspace = true
+traybar.workspace = true
+files.workspace = true
+windows.workspace = true

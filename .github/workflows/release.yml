@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
   # Also check the build when the build setup itself changes.
   pull_request:
-    paths: ['.github/workflows/release.yml', 'package.json', 'package-lock.json', 'electron-builder.yml']
+    paths: ['.github/workflows/release.yml', 'package.json', 'package-lock.json', 'electron-builder.yml', 'scripts/dist-rust.mjs', 'rust/Cargo.lock']
 
 permissions:
   contents: read
@@ -24,12 +24,17 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      # Electron no longer downloads its binaries on install; electron-builder.yml packs node_modules/electron/dist.
-      - name: Download Electron
-        run: node node_modules/electron/install.js
       - run: npm run typecheck
+      - run: npm run build:ui
+      - name: Install Rust
+        run: rustup toolchain install 1.101.0 --profile minimal && rustup default 1.101.0
+      - name: Build Gabay and its helper
+        working-directory: rust
+        run: cargo build --release --locked -p app -p native
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static # no Visual C++ runtime to install first
       - name: Build the installer (unsigned)
-        run: npm run dist
+        run: npm run dist:rust
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - name: Rename the installer

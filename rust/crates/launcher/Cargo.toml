@@ -1,0 +1,17 @@
+[package]
+name = "launcher"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+common.workspace = true
+windows.workspace = true
+windows-core.workspace = true
+serde_json.workspace = true
+base64.workspace = true
+regex.workspace = true
+sha1.workspace = true
+image.workspace = true
+files.workspace = true

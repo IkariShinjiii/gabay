@@ -26,6 +26,7 @@ win:
 nsis:
   oneClick: false
   perMachine: false
+  packElevateHelper: false # only electron-updater uses it; the installer asks for admin rights itself when it needs them
   allowToChangeInstallationDirectory: true
   # Black-and-mint artwork; regenerate with: npx electron scripts/render-installer.cjs
   installerSidebar: resources/installerSidebar.bmp
