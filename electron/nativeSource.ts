@@ -818,6 +818,8 @@ static class Native {
   static void Main(string[] args) {
     if (args.Length == 3 && args[0] == "--watch") { Watch(uint.Parse(args[1]), uint.Parse(args[2])); return; }
     SetProcessDPIAware();
+    // Gabay reads UTF-8. The console's own code page turns a bullet in a window title into a control character, which breaks the JSON.
+    Console.SetOut(new System.IO.StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)));
     self = args.Length > 0 ? uint.Parse(args[0]) : 0;
     new Thread(ReadCommands) { IsBackground = true }.Start();
     new Thread(MediaLoop) { IsBackground = true }.Start();
