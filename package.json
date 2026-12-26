@@ -10,6 +10,8 @@
     "build": "electron-vite build",
     "start": "electron-vite preview",
     "dist": "electron-vite build && electron-builder --win --publish never",
+    "build:ui": "vite build",
+    "dist:rust": "node scripts/dist-rust.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "check:wifi": "node scripts/check-wifi-parse.mjs",
     "check:shinji": "node scripts/check-shinji.mjs"

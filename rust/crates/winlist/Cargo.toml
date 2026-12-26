@@ -1,0 +1,11 @@
+[package]
+name = "winlist"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+common.workspace = true
+windows.workspace = true
+windows-core.workspace = true

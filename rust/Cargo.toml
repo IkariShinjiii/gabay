@@ -1,0 +1,115 @@
+[workspace]
+resolver = "2"
+members = ["app", "native", "crates/*"]
+
+[workspace.package]
+version = "1.6.9"
+edition = "2021"
+license = "GPL-3.0-only"
+publish = false
+
+[workspace.dependencies]
+common = { path = "crates/common" }
+audio = { path = "crates/audio" }
+media = { path = "crates/media" }
+winlist = { path = "crates/winlist" }
+band = { path = "crates/band" }
+traybar = { path = "crates/traybar" }
+files = { path = "crates/files" }
+quick = { path = "crates/quick" }
+store = { path = "crates/store" }
+online = { path = "crates/online" }
+launcher = { path = "crates/launcher" }
+capture = { path = "crates/capture" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+base64 = "0.22"
+regex = "1"
+sha1 = "0.10"
+sha2 = "0.10"
+aes-gcm = "0.10"
+uuid = { version = "1", features = ["v4"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+reqwest = { version = "0.13", default-features = false, features = ["native-tls", "blocking", "json", "system-proxy"] }
+url = "2"
+time = { version = "0.3", features = ["local-offset", "formatting", "parsing", "macros"] }
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_Globalization",
+  "Win32_Graphics_Dwm",
+  "Win32_Graphics_Gdi",
+  "Win32_Media_Audio",
+  "Win32_Media_Audio_Endpoints",
+  "Win32_Media_MediaFoundation",
+  "Win32_Media_KernelStreaming",
+  "Win32_Devices_FunctionDiscovery",
+  "Win32_Devices_Display",
+  "Win32_Devices_Properties",
+  "Win32_Devices_Bluetooth",
+  "Win32_NetworkManagement_IpHelper",
+  "Win32_NetworkManagement_Ndis",
+  "Win32_NetworkManagement_WiFi",
+  "Win32_Networking_WinSock",
+  "Win32_Security",
+  "Win32_Security_Cryptography",
+  "Win32_Storage_FileSystem",
+  "Win32_Storage_Xps",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_DataExchange",
+  "Win32_System_Diagnostics_Debug",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Memory",
+  "Win32_System_Ole",
+  "Win32_System_Power",
+  "Win32_System_Registry",
+  "Win32_System_RemoteDesktop",
+  "Win32_System_Rpc",
+  "Win32_System_Search",
+  "Win32_System_Shutdown",
+  "Win32_System_SystemInformation",
+  "Win32_System_SystemServices",
+  "Win32_System_Threading",
+  "Win32_System_Variant",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_StationsAndDesktops",
+  "Win32_System_IO",
+  "Win32_Storage_IndexServer",
+  "Win32_System_WinRT",
+  "Win32_System_WinRT_Graphics_Capture",
+  "Win32_System_Wmi",
+  "Win32_UI_Accessibility",
+  "Win32_UI_Controls",
+  "Win32_UI_HiDpi",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Shell",
+  "Win32_UI_Shell_Common",
+  "Win32_UI_Shell_PropertiesSystem",
+  "Win32_UI_WindowsAndMessaging",
+  "ApplicationModel",
+  "Devices_Bluetooth",
+  "Devices_Enumeration",
+  "Devices_Radios",
+  "Foundation",
+  "Foundation_Collections",
+  "Management_Deployment",
+  "Media",
+  "Media_Control",
+  "Storage",
+  "Storage_Streams",
+  "UI",
+  "UI_Notifications",
+  "UI_Notifications_Management",
+  "UI_ViewManagement",
+] }
+windows-core = "0.62"
+
+# Three compilers at once is what a 24 GB PC with other apps open can hold (see .cargo in the toolchain folder).
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 4
+strip = true

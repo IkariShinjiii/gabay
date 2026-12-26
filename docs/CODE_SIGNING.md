@@ -12,8 +12,7 @@ Once approved: free code signing provided by [SignPath.io](https://about.signpat
   from a version tag on `main`. Nothing built on a personal computer is signed.
 - The signed file is the installer, `Gabay-Setup-<version>.exe`, published on
   [GitHub releases](https://github.com/IkariShinjiii/gabay/releases).
-- Gabay's small native helper is compiled on each PC from the source in `electron/nativeSource.ts`, using the C#
-  compiler that ships with Windows. It is not part of the signed installer.
+- Inside it are Gabay.exe and its small native helper, gabay-native.exe, both built from `rust/` in the same run.
 
 ## Team
 

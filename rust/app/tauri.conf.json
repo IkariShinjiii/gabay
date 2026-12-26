@@ -1,0 +1,14 @@
+{
+  "productName": "Gabay",
+  "version": "1.6.9",
+  "identifier": "com.ikarishinjiii.gabay",
+  "build": { "frontendDist": "../../out/ui" },
+  "app": {
+    "windows": [],
+    "withGlobalTauri": true,
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": { "active": false, "icon": ["icons/icon.ico"] }
+}

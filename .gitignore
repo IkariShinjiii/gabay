@@ -26,3 +26,7 @@ Thumbs.db
 # Impeccable per-machine files (hook cache holds local paths)
 .impeccable/config.local.json
 .impeccable/hook.cache.json
+
+# Rust build output
+rust/target
+rust/app/gen
