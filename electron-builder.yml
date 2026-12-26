@@ -26,6 +26,7 @@ win:
 nsis:
   oneClick: false
   perMachine: false
+  packElevateHelper: false # installs for one person only, so nothing ever needs admin rights
   allowToChangeInstallationDirectory: true
   # Black-and-mint artwork; regenerate with: npx electron scripts/render-installer.cjs
   installerSidebar: resources/installerSidebar.bmp
